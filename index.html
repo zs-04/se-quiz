@@ -23,6 +23,17 @@ h1{font-size:23px;margin:0 0 6px;}
 .desc{color:var(--sub);font-size:13px;margin:0;}
 .toolbar{position:sticky;top:0;z-index:20;background:rgba(245,246,248,.97);
   backdrop-filter:blur(6px);padding:11px 0 9px;border-bottom:1px solid var(--line);margin-bottom:14px;}
+.foldbar{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.foldbar .fold-btn{margin-left:auto;font-size:12px;padding:4px 11px;}
+.fold-mini{display:none;align-items:center;gap:10px;font-size:12px;color:var(--sub);}
+.fold-mini .fm-name{font-weight:700;color:var(--brand);}
+.fold-mini .fm-stat{color:var(--sub);}
+.toolbar.folded{padding:6px 0;}
+.toolbar.folded .foldbar{margin-bottom:0;}
+.toolbar.folded .bankbar,.toolbar.folded .switchers,.toolbar.folded .stats,
+.toolbar.folded .row,.toolbar.folded .tip{display:none;}
+.toolbar.folded .fold-mini{display:flex;}
+.toolbar.folded .timer-bar.show{display:flex;margin-top:8px;margin-bottom:0;}
 .bankbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;padding:9px 12px;
   background:linear-gradient(90deg,#eef2ff,#f8f9fc);border:1px solid #dbe4ff;border-radius:10px;}
 .bankbar .bl{font-size:12px;color:var(--brand);font-weight:700;}
@@ -145,6 +156,10 @@ body:not(.test-mode) .quiz{display:none}
   h1{font-size:19px;line-height:1.4;}
   .desc{font-size:12px;}
   .toolbar{position:static;padding:8px 0;margin-bottom:10px;}
+  .foldbar{margin-bottom:8px;}
+  .foldbar .fold-btn{min-height:38px;padding:8px 12px;font-size:12px;}
+  .fold-mini{flex-wrap:wrap;gap:4px 10px;font-size:11px;}
+  .toolbar.folded{padding:6px 0;position:sticky;top:0;position:-webkit-sticky;background:rgba(245,246,248,.97);backdrop-filter:blur(6px);}
   .bankbar{padding:8px 10px;gap:6px;margin-bottom:8px;}
   .bankbar select{font-size:13px;max-width:100%;flex:1 1 150px;min-width:0;}
   .bankbar .cnt{display:none;}
@@ -203,7 +218,14 @@ body:not(.test-mode) .quiz{display:none}
   <h1>通用刷题器 · 多试卷自测练习</h1>
   <p class="desc">一套通用引擎，可加载任意题库。支持多试卷切换、即时解析、计时考试、错题本、成绩分析与知识点专项。</p>
 </header>
-<div class="toolbar">
+<div class="toolbar" id="toolbar">
+  <div class="foldbar">
+    <span class="fold-mini" id="foldMini">
+      <span class="fm-name" id="fmName"></span>
+      <span class="fm-stat" id="fmStat"></span>
+    </span>
+    <button class="fold-btn" id="foldBtn" title="收起/展开工具栏">▲ 收起工具栏</button>
+  </div>
   <div class="bankbar">
     <span class="bl">当前试卷</span>
     <select id="bankSel"></select>
@@ -325,14 +347,15 @@ function loadStore(){
 function saveMarks(){saveJSON(sk("marks"),marks)}
 function saveAnswers(){saveJSON(sk("answers"),answers)}
 function saveHistory(){saveJSON(sk("history"),history)}
-function saveSettings(){saveJSON(sk("settings"),{autoReveal})}
+function saveSettings(){saveJSON(sk("settings"),{autoReveal,folded:toolbarFolded})}
 
 let filter="all",curPaper="all",curKind="all",curType="all",curGroup="all";
-let autoReveal=true;
+let autoReveal=true,toolbarFolded=false;
 let PAPERS=[],KINDS=[],TYPES=[],FILTERS=[["all","全部"],["hot","🔥 考点重点"],["wrong","❌ 错题"],["unsure","❓ 不会"],["key","⭐ 重点"],["marked","已标记"]];
 
 loadStore();
 autoReveal=settings.autoReveal!==false;
+toolbarFolded=settings.folded===true;
 
 function baseData(){return BANK.filter(q=>(curPaper==="all"||q.paper===curPaper)&&(curKind==="all"||q.kind===curKind)&&(curType==="all"||q.type===curType)&&(curGroup==="all"||(q.topic||q.group||"")===curGroup))}
 let VIEW=baseData();
@@ -445,7 +468,10 @@ function renderStats(){const c=counts(),list=baseData();const full=list.reduce((
    `<span class="chip">已标记 <b>${c.marked}</b></span>`+
    `<span class="chip wrong">错题 <b>${c.wrong}</b></span>`+
    `<span class="chip unsure">不会 <b>${c.unsure}</b></span>`+
-   `<span class="chip key">重点 <b>${c.key}</b></span>`}
+   `<span class="chip key">重点 <b>${c.key}</b></span>`;
+  document.getElementById("fmName").textContent=curBankName();
+  document.getElementById("fmStat").innerHTML=`共 <b>${list.length}</b> 题 · 已标记 ${c.marked} · 错题 <b>${c.wrong}</b>`;
+}
 function renderFilters(){
   document.getElementById("filters").innerHTML=FILTERS.map(([k,l])=>`<button class="${filter===k?'on':''}" data-f="${k}">${l}</button>`).join("");
   document.querySelectorAll("#filters button").forEach(b=>b.onclick=()=>{filter=b.dataset.f;renderFilters();applyFilter()})}
@@ -646,6 +672,16 @@ function importBank(obj){
 }
 
 /* ===== 事件绑定 ===== */
+function applyFold(){
+  const tb=document.getElementById("toolbar");
+  tb.classList.toggle("folded",toolbarFolded);
+  const btn=document.getElementById("foldBtn");
+  btn.textContent=toolbarFolded?"▼ 展开工具栏":"▲ 收起工具栏";
+  btn.classList.toggle("on",toolbarFolded);
+  btn.title=toolbarFolded?"展开全部切换器与按钮":"做题时收起顶部工具栏";
+}
+document.getElementById("foldBtn").onclick=function(){toolbarFolded=!toolbarFolded;applyFold();saveSettings()};
+applyFold();
 document.getElementById("testBtn").onclick=function(){
   const on=document.body.classList.toggle("test-mode");this.classList.toggle("on",on);
   if(on){answers={};saveAnswers();VIEW=makeView();build();toast("自测模式：题目与选项已随机重排，答案已隐藏")}
