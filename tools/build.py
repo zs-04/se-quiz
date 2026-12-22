@@ -1,12 +1,16 @@
 # -*- coding: utf-8 -*-
-"""通用刷题器生成脚本：把软件工程题库作为内置默认试卷，引擎对所有题库通用。"""
+"""通用刷题器生成脚本：把题库 JSON 作为内置默认试卷，引擎对所有题库通用。
+在 se-quiz 仓库内运行：从仓库根目录的 question-bank.json 生成 index.html。"""
 import re, json, io, sys, os
 sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding='utf-8')
 BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))) + os.sep
 
-# 读取已合并的软件工程题库 JSON 作为内置默认试卷
+# 读取题库 JSON 作为内置默认试卷
 bank = json.load(open(BASE + "question-bank.json", encoding="utf-8"))
 data_json = json.dumps(bank["questions"], ensure_ascii=False).replace("</", "<\\/")
+
+
+
 
 TPL = r'''<!DOCTYPE html>
 <html lang="zh-CN">
@@ -33,6 +37,17 @@ h1{font-size:23px;margin:0 0 6px;}
 .desc{color:var(--sub);font-size:13px;margin:0;}
 .toolbar{position:sticky;top:0;z-index:20;background:rgba(245,246,248,.97);
   backdrop-filter:blur(6px);padding:11px 0 9px;border-bottom:1px solid var(--line);margin-bottom:14px;}
+.foldbar{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
+.foldbar .fold-btn{margin-left:auto;font-size:12px;padding:4px 11px;}
+.fold-mini{display:none;align-items:center;gap:10px;font-size:12px;color:var(--sub);}
+.fold-mini .fm-name{font-weight:700;color:var(--brand);}
+.fold-mini .fm-stat{color:var(--sub);}
+.toolbar.folded{padding:6px 0;}
+.toolbar.folded .foldbar{margin-bottom:0;}
+.toolbar.folded .bankbar,.toolbar.folded .switchers,.toolbar.folded .stats,
+.toolbar.folded .row,.toolbar.folded .tip{display:none;}
+.toolbar.folded .fold-mini{display:flex;}
+.toolbar.folded .timer-bar.show{display:flex;margin-top:8px;margin-bottom:0;}
 .bankbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;padding:9px 12px;
   background:linear-gradient(90deg,#eef2ff,#f8f9fc);border:1px solid #dbe4ff;border-radius:10px;}
 .bankbar .bl{font-size:12px;color:var(--brand);font-weight:700;}
@@ -80,6 +95,8 @@ code{background:#f1f3f5;padding:1px 5px;border-radius:4px;font-size:12px;font-fa
 .blank{color:#94a3b8;letter-spacing:1px;}
 .answer{margin-top:10px;padding:10px 12px;background:var(--answer-bg);border:1px solid var(--answer-line);border-radius:8px;font-size:14px;}
 .answer-label{font-size:11px;font-weight:700;color:var(--ok);margin-bottom:3px;}
+.exp{margin-top:7px;padding-top:7px;border-top:1px dashed var(--answer-line);font-size:13px;line-height:1.65;color:var(--sub);}
+.exp strong{color:var(--brand);}
 body.test-mode .answer{display:none}
 body.test-mode .card.revealed .answer{display:block}
 .reveal{margin-top:8px;font-size:12px;color:var(--brand);border:1px dashed var(--brand);background:var(--brand-soft);display:none;}
@@ -147,15 +164,84 @@ body:not(.test-mode) .quiz{display:none}
   padding:9px 18px;border-radius:8px;font-size:13px;opacity:0;pointer-events:none;transition:.2s;z-index:80;}
 #toast.show{opacity:1}
 .tip{font-size:12px;color:var(--sub);background:#eef2f7;border:1px solid var(--line);padding:8px 11px;border-radius:8px;margin:8px 0 0;line-height:1.6;}
+/* ===== 手机端适配 ===== */
+@media (max-width:640px){
+  body{font-size:14px;-webkit-text-size-adjust:100%;}
+  .wrap{padding:0 10px calc(40px + env(safe-area-inset-bottom));}
+  header{padding:14px 0 8px;}
+  h1{font-size:19px;line-height:1.4;}
+  .desc{font-size:12px;}
+  .toolbar{position:static;padding:8px 0;margin-bottom:10px;}
+  .foldbar{margin-bottom:8px;}
+  .foldbar .fold-btn{min-height:38px;padding:8px 12px;font-size:12px;}
+  .fold-mini{flex-wrap:wrap;gap:4px 10px;font-size:11px;}
+  .toolbar.folded{padding:6px 0;position:sticky;top:0;position:-webkit-sticky;background:rgba(245,246,248,.97);backdrop-filter:blur(6px);}
+  .bankbar{padding:8px 10px;gap:6px;margin-bottom:8px;}
+  .bankbar select{font-size:13px;max-width:100%;flex:1 1 150px;min-width:0;}
+  .bankbar .cnt{display:none;}
+  .bankbar .bacts{margin-left:0;width:100%;}
+  .bankbar button{flex:1 1 auto;padding:7px 8px;font-size:12px;min-height:38px;}
+  .switchers{gap:8px 12px;margin-bottom:8px;}
+  .seg{gap:5px;}
+  .seg-label{width:100%;font-size:11px;margin:0;}
+  .seg button{font-size:12px;padding:6px 10px;min-height:36px;}
+  .seg select{font-size:12px;padding:6px 8px;max-width:100%;}
+  .stats{gap:5px;margin-bottom:8px;}
+  .chip{font-size:11px;padding:3px 8px;}
+  .chip b{font-size:12px;}
+  .row{gap:6px;}
+  .filters,.acts{gap:5px;}
+  .acts{margin-left:0;width:100%;}
+  .acts button{flex:1 1 auto;padding:8px 6px;font-size:12px;min-height:40px;}
+  .tip{font-size:11px;padding:7px 9px;}
+  .sec-title{font-size:12px;margin:16px 0 8px;}
+  .card{padding:12px;margin-bottom:10px;border-radius:10px;}
+  .card-head{gap:6px;}
+  .marks{margin-left:0;width:100%;}
+  .mark{flex:1 1 auto;text-align:center;padding:7px 4px;font-size:12px;}
+  .opt{padding:9px 12px;font-size:14px;min-height:44px;}
+  .judge .opt{min-width:0;flex:1 1 44%;}
+  .fill-in{max-width:100%;font-size:16px;padding:10px 12px;}
+  .answer{padding:9px 10px;font-size:13px;}
+  .verdict{font-size:12px;}
+  .timer-bar{gap:6px;padding:8px 10px;font-size:12px;flex-wrap:wrap;}
+  .timer-bar .clock{font-size:18px;}
+  .timer-bar .tacts{margin-left:0;width:100%;}
+  .timer-bar button{flex:1 1 auto;padding:7px 6px;}
+  #modal,#bankModal,#scorePanel{padding:10px;}
+  .modal-box,.score-box{padding:16px;border-radius:12px;max-height:92vh;}
+  .modal-box h2,.score-box h2{font-size:18px;}
+  .score-total{font-size:32px;}
+  .score-total small{font-size:14px;}
+  .score-table{font-size:12px;}
+  .score-table th,.score-table td{padding:6px 4px;}
+  .score-actions{flex-wrap:wrap;}
+  .score-actions button{flex:1 1 auto;}
+  #toast{bottom:calc(16px + env(safe-area-inset-bottom));font-size:12px;max-width:90vw;text-align:center;}
+  .trend-row{font-size:11px;}
+}
+@media (max-width:380px){
+  h1{font-size:17px;}
+  .seg button,.acts button{padding:6px 8px;font-size:11px;}
+  .chip{font-size:10px;padding:3px 6px;}
+  .score-table{font-size:11px;}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
   <h1>通用刷题器 · 多试卷自测练习</h1>
-  <p class="desc">一套通用引擎，可加载任意题库。支持多试卷切换、即时解析、计时考试、错题本、成绩分析与知识点专项。</p>
+  <p class="desc">一套通用引擎，可加载任意题库。支持多试卷切换、即时解析、计时考试、错题本、成绩分析与知识点专项。<span id="verTag" style="margin-left:8px;font-size:11px;color:var(--brand);font-weight:700;">v2.2 · 2026-12-22</span></p>
 </header>
-<div class="toolbar">
+<div class="toolbar" id="toolbar">
+  <div class="foldbar">
+    <span class="fold-mini" id="foldMini">
+      <span class="fm-name" id="fmName"></span>
+      <span class="fm-stat" id="fmStat"></span>
+    </span>
+    <button class="fold-btn" id="foldBtn" title="收起/展开工具栏">▲ 收起工具栏</button>
+  </div>
   <div class="bankbar">
     <span class="bl">当前试卷</span>
     <select id="bankSel"></select>
@@ -252,7 +338,9 @@ body:not(.test-mode) .quiz{display:none}
 
 <script>
 /* ===== 内置默认试卷（软件工程 ABC 三卷） ===== */
-const BUILTIN = {id:"__builtin__", name:"软件工程 ABC 三卷（内置）", questions:__DATA__};
+const BUILTIN = {id:"__builtin__", name:"软件工程题库（内置）", questions:__DATA__};
+// 旧导入快照若缺解析，渲染时自动用内置题库同 id 题的解析补齐（不动本地标记与作答）
+const BUILTIN_ANS={};BUILTIN.questions.forEach(q=>{if(q.answer&&q.answer.includes("解析："))BUILTIN_ANS[q.id]=q.answer});
 
 /* ===== 存储键：按试卷隔离 ===== */
 const IDX_KEY="se_uni_banks_v1";
@@ -277,14 +365,15 @@ function loadStore(){
 function saveMarks(){saveJSON(sk("marks"),marks)}
 function saveAnswers(){saveJSON(sk("answers"),answers)}
 function saveHistory(){saveJSON(sk("history"),history)}
-function saveSettings(){saveJSON(sk("settings"),{autoReveal})}
+function saveSettings(){saveJSON(sk("settings"),{autoReveal,folded:toolbarFolded})}
 
 let filter="all",curPaper="all",curKind="all",curType="all",curGroup="all";
-let autoReveal=true;
+let autoReveal=true,toolbarFolded=false;
 let PAPERS=[],KINDS=[],TYPES=[],FILTERS=[["all","全部"],["hot","🔥 考点重点"],["wrong","❌ 错题"],["unsure","❓ 不会"],["key","⭐ 重点"],["marked","已标记"]];
 
 loadStore();
 autoReveal=settings.autoReveal!==false;
+toolbarFolded=settings.folded===true;
 
 function baseData(){return BANK.filter(q=>(curPaper==="all"||q.paper===curPaper)&&(curKind==="all"||q.kind===curKind)&&(curType==="all"||q.type===curType)&&(curGroup==="all"||(q.topic||q.group||"")===curGroup))}
 let VIEW=baseData();
@@ -301,7 +390,7 @@ function makeView(){
     if(q.type==="单选"||q.type==="判断")newKey=map[q.answerKey]||q.answerKey;
     else if(q.type==="多选")newKey=[...q.answerKey].map(c=>map[c]||c).sort().join("");
     const qtext=q.stem.split("\n").filter(l=>!/^\s*[A-E][.．、]/.test(l)).join("\n").trim();
-    const newStem=qtext+"\n"+newChoices.map(c=>c.k+". "+c.t).join("　");
+    const newStem=qtext+"\n"+newChoices.map(c=>c.k+". "+escHtml(c.t)).join("　");
     const newAnswer=(q.answer||"").replace(/(答案[:：]\s*)([A-E]+)/g,(mm,p1,p2)=>p1+[...p2].map(c=>map[c]||c).sort().join(""));
     return {...q,stem:newStem,choices:newChoices,answerKey:newKey,answer:newAnswer};
   });
@@ -397,7 +486,10 @@ function renderStats(){const c=counts(),list=baseData();const full=list.reduce((
    `<span class="chip">已标记 <b>${c.marked}</b></span>`+
    `<span class="chip wrong">错题 <b>${c.wrong}</b></span>`+
    `<span class="chip unsure">不会 <b>${c.unsure}</b></span>`+
-   `<span class="chip key">重点 <b>${c.key}</b></span>`}
+   `<span class="chip key">重点 <b>${c.key}</b></span>`;
+  document.getElementById("fmName").textContent=curBankName();
+  document.getElementById("fmStat").innerHTML=`共 <b>${list.length}</b> 题 · 已标记 ${c.marked} · 错题 <b>${c.wrong}</b>`;
+}
 function renderFilters(){
   document.getElementById("filters").innerHTML=FILTERS.map(([k,l])=>`<button class="${filter===k?'on':''}" data-f="${k}">${l}</button>`).join("");
   document.querySelectorAll("#filters button").forEach(b=>b.onclick=()=>{filter=b.dataset.f;renderFilters();applyFilter()})}
@@ -408,6 +500,21 @@ function applyFilter(){
   document.querySelectorAll(".sec-title").forEach(t=>{let n=t.nextElementSibling,any=false;
     while(n&&!n.classList.contains("sec-title")){if(n.classList.contains("card")&&!n.classList.contains("hidden")){any=true;break}n=n.nextElementSibling}
     t.style.display=any?"":"none"})}
+
+// 转义 UML 构造型 <<include>> 等尖括号，避免被浏览器当作 HTML 标签吞掉
+function escHtml(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}
+function safeUml(s){return String(s||"").replace(/<<([^<>]*)>>/g,"&lt;&lt;$1&gt;&gt;")}
+// 题干若未包含选项文字（导入试卷常见：选项只在 choices 里），渲染时补上，保证普通/自测模式都能看到完整选项
+function stemHasChoices(q){
+  if(!q.choices||!q.choices.length)return true;
+  const s=String(q.stem||"");
+  return q.choices.every(c=>{const t=escHtml(c.t);return !t||s.includes(t.slice(0,Math.min(8,t.length)))});
+}
+function displayStem(q){
+  const s=safeUml(q.stem||"");
+  if(stemHasChoices(q))return s;
+  return s+"\n"+q.choices.map(c=>c.k+". "+escHtml(c.t)).join("　");
+}
 
 function quizHTML(q){
   if(!q.objective)return `<div class="quiz"><div class="quiz-title">主观题 · 请对照下方答案自评</div></div>`;
@@ -434,9 +541,9 @@ function build(){
         <button class="mark unsure ${x.unsure?'on':''}" data-k="unsure">❓ 不会</button>
         <button class="mark key ${x.key?'on':''}" data-k="key">⭐ 重点</button>
       </span></div>
-      <div class="stem">${q.stem}</div>
+      <div class="stem">${displayStem(q)}</div>
       ${quizHTML(q)}
-      <div class="answer"><div class="answer-label">答案</div>${q.answer||""}</div>
+      <div class="answer"><div class="answer-label">答案</div>${safeUml((q.answer&&q.answer.includes("解析："))?q.answer:(BUILTIN_ANS[q.id]||q.answer||""))}</div>
       <button class="reveal">👁 显示答案</button></div>`});
   list.innerHTML=html;
   document.querySelectorAll(".card").forEach(card=>{
@@ -466,7 +573,7 @@ function instantCheck(card,q){
   if(!answered(q)){clearVerdict(card);return}
   const ok=isCorrect(q),v=card.querySelector(".verdict");
   if(v){v.className="verdict "+(ok?"right":"wrong");
-    v.textContent=ok?`✅ 回答正确（+${q.score}分）`:`❌ 回答错误 · 正确答案：${q.answerKey||(q.acceptable||[]).join("/")}`}
+    v.textContent=ok?`✅ 回答正确（+${q.score}分）`:`❌ 回答错误 · 正确答案：${q.answerKey||(q.acceptable||[]).join("/")}（见下方解析）`}
   card.classList.add("revealed");const rev=card.querySelector(".reveal");if(rev)rev.textContent="🙈 隐藏答案";
   if(!ok)m(q.id).wrong=true;saveMarks();renderStats();
 }
@@ -598,6 +705,16 @@ function importBank(obj){
 }
 
 /* ===== 事件绑定 ===== */
+function applyFold(){
+  const tb=document.getElementById("toolbar");
+  tb.classList.toggle("folded",toolbarFolded);
+  const btn=document.getElementById("foldBtn");
+  btn.textContent=toolbarFolded?"▼ 展开工具栏":"▲ 收起工具栏";
+  btn.classList.toggle("on",toolbarFolded);
+  btn.title=toolbarFolded?"展开全部切换器与按钮":"做题时收起顶部工具栏";
+}
+document.getElementById("foldBtn").onclick=function(){toolbarFolded=!toolbarFolded;applyFold();saveSettings()};
+applyFold();
 document.getElementById("testBtn").onclick=function(){
   const on=document.body.classList.toggle("test-mode");this.classList.toggle("on",on);
   if(on){answers={};saveAnswers();VIEW=makeView();build();toast("自测模式：题目与选项已随机重排，答案已隐藏")}
